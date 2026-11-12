@@ -90,7 +90,8 @@ infer chains or execute their steps.
 
 ## Quick Start
 
-This is the first release candidate, **v1.0.0-rc.1**, not a stable release.
+The latest published version is the **v1.0.0-rc.1** release candidate.
+See the [changelog](CHANGELOG.md) for release details.
 
 For a fresh local installation on macOS or Linux, install Docker with Compose,
 Python 3.13, `uv`, Git, and `make`. Node.js is
@@ -195,9 +196,8 @@ See the [reporting guide](docs/reporting.md) for draft, revision, and export beh
 ## Development / validation
 
 FastAPI, SQLAlchemy, and SQLCipher form the backend; SvelteKit and TypeScript
-form the frontend. Tested runtimes: Python 3.13 (3.13.5 locally, 3.13.11 in
-Docker, 3.13.16 in GitHub CI), Node.js 22.23.3, and `uv` 0.11.8. Use Node 22.x, at least 22.17;
-newer major versions are outside the validated baseline.
+form the frontend. For native development, use Python 3.13, `uv`, and Node.js
+22.17 or later within the 22.x series. CI uses Python 3.13 and Node.js 22.
 
 ```bash
 make install
