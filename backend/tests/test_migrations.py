@@ -1,6 +1,8 @@
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import Session
 
@@ -44,9 +46,11 @@ def test_migrations_create_a_fresh_database(tmp_path: Path) -> None:
         "retests",
         "scope_rules",
         "storage_metadata",
+        "test_suites",
+        "test_suite_runs",
     }
     with engine.connect() as connection:
-        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+        assert connection.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
 
 
 def test_baseline_adopts_the_existing_schema_without_losing_data(tmp_path: Path) -> None:
@@ -65,7 +69,7 @@ def test_baseline_adopts_the_existing_schema_without_losing_data(tmp_path: Path)
         preserved = session.get(Engagement, "legacy-engagement")
         assert preserved is not None
         assert preserved.name == "Preserved engagement"
-        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
         anonymous_count = session.scalar(
             text(
                 "SELECT count(*) FROM identities "
@@ -96,7 +100,7 @@ def test_0002_upgrades_to_latest_without_losing_data(tmp_path: Path) -> None:
 
     with Session(engine) as session:
         assert session.get(Engagement, "v2-engagement") is not None
-        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
         assert (
             session.scalar(
                 text(
@@ -133,9 +137,10 @@ def test_0003_upgrades_to_latest_without_losing_sequence_data(tmp_path: Path) ->
             )
         ).one()
         assert sequence == (7, 9, 3, 1, 1)
-        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
 
 
+@pytest.mark.filterwarnings("error:The default datetime adapter is deprecated:DeprecationWarning")
 def test_0004_upgrades_to_latest_and_backfills_attack_surface(tmp_path: Path) -> None:
     database_url = f"sqlite:///{tmp_path / 'version-four.db'}"
     engine = create_engine(database_url)
@@ -173,7 +178,8 @@ def test_0004_upgrades_to_latest_and_backfills_attack_surface(tmp_path: Path) ->
         ).one()
         endpoint = session.execute(
             text(
-                "SELECT method, host, path_template FROM attack_surface_endpoints "
+                "SELECT method, host, path_template, created_at, updated_at "
+                "FROM attack_surface_endpoints "
                 "WHERE engagement_id = 'v4-engagement'"
             )
         ).one()
@@ -181,9 +187,11 @@ def test_0004_upgrades_to_latest_and_backfills_attack_surface(tmp_path: Path) ->
             text("SELECT endpoint_id FROM http_exchanges WHERE id = 'request-one'")
         )
         assert sequence == (7, 9, 3, 4, 1)
-        assert endpoint == ("GET", "example.test", "/api/users/17")
+        assert endpoint[:3] == ("GET", "example.test", "/api/users/17")
+        assert endpoint.created_at == endpoint.updated_at
+        assert datetime.fromisoformat(endpoint.created_at).tzinfo == UTC
         assert endpoint_id is not None
-        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
 
 
 def test_0005_upgrades_to_latest_and_preserves_existing_candidates(tmp_path: Path) -> None:
@@ -282,4 +290,4 @@ def test_0005_upgrades_to_latest_and_preserves_existing_candidates(tmp_path: Pat
             )
             == 3
         )
-        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+        assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0010"

@@ -15,6 +15,7 @@ from faultweaver.imports import models as import_models  # noqa: F401
 from faultweaver.reports import models as report_models  # noqa: F401
 from faultweaver.scope import models as scope_models  # noqa: F401
 from faultweaver.storage import models as storage_models  # noqa: F401
+from faultweaver.suites import models as suite_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

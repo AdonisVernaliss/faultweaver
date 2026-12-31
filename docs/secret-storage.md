@@ -42,6 +42,7 @@ the [Python binding](https://github.com/coleifer/sqlcipher3).
 | Operator-authored content | Engagement/Identity descriptions; Findings, Notes, Retests, Attack Chains and lifecycle history | Remains ordinary searchable text to the application, covered by the same database boundary without field-level API changes. Automated paths retain existing redaction. |
 | Evidence | Immutable redacted snapshots and source references | No hidden raw backing copy was found. Immutability/redaction stay unchanged; page encryption additionally protects incidental sensitive prose. |
 | Reports | Editable draft prose/selections, immutable canonical revisions and digests | Same encrypted pages/indexes; browser exports deliberately leave this boundary as confidential plaintext. |
+| Test suites | Expectations, review criteria, saved observations, release labels and run results | The same encrypted database holds suite definitions and immutable run snapshots. Use non-sensitive labels and review notes. |
 | Original import sources | Import batches store filename, digest, counts, warnings, and provenance, not the original HAR/cURL/OpenAPI source blob | Keep canonical data only; do not add a duplicate raw source archive. Digests/indexes are inside the encrypted database too. |
 
 All ORM models and the import, replay, crawler, normalization, Candidate,
@@ -126,12 +127,28 @@ a newly generated key cannot decrypt it. Without the original key or its backup,
 the protected content is unrecoverable. Back up both assets, but separately;
 copying an entire home directory may collect both and is outside this threat model.
 
+## Upgrading encrypted storage
+
+The packaged Alembic head is `0010`. An encrypted database from
+`v1.0.0-rc.1` starts at `0008`. Revision `0009` adds suites and run history,
+and `0010` adds an optional release label. Previously saved runs keep their
+original snapshots and have no label.
+
+1. Stop the API. For Compose, use `make down` with the original project name.
+   Preserve the complete data directory or named volume in an offline backup.
+   Keep the original key and its recovery copy separate from the data.
+2. Start the updated application against the **same** database and key.
+   For Compose, retain the same project name and key path and run `make up`.
+   The API applies pending revisions on a keyed connection. Skip `init-key`
+   and the plaintext converter for this upgrade.
+3. Verify a known engagement and a saved report revision. To roll back, stop
+   the API and restore the pre-upgrade backup with the matching application
+   version and key. Preserve any newer data separately before restoring.
+
 ## Legacy migration
 
-Schema upgrades alone do not encrypt plaintext SQLite. The packaged Alembic
-head is `0008` (Report drafts/revisions); schema-only migration helpers remain available for legacy
-maintenance/tests, whereas application startup always supplies a keyed
-SQLCipher connection. A separate offline conversion is mandatory for plaintext.
+Plaintext SQLite requires a separate offline conversion before normal startup.
+Schema-only migration helpers are for legacy maintenance and tests.
 
 1. Stop the API, all workers and all external SQLite clients. Only one process
    may use a database at a time; the API, check and converter share a process
@@ -154,10 +171,8 @@ backup. It uses SQLCipher's `sqlcipher_export` into a fresh private encrypted
 file, not an in-place plaintext rekey. Before atomic replacement it verifies
 every table's row count, exact typed-row/schema digest, page authentication and
 SQLite integrity. IDs, relationships, source links and stored values are
-preserved. Startup upgrades through storage revision `0007` and Report revision
-`0008`, recording encrypted policy version 1, cipher format 4 and a nonsecret key
-fingerprint. An already encrypted `0007` database upgrades in place with its
-existing key; it does not need another plaintext conversion or a new key.
+preserved. Startup completes pending [schema upgrades](#upgrading-encrypted-storage)
+and records storage policy version 1, cipher format 4 and a nonsecret key fingerprint.
 
 The old database stays in place until verification succeeds. On failure before
 replacement, retain the original and private backup; correct the cause and retry

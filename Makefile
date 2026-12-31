@@ -3,6 +3,7 @@
 help:
 	@echo "install: locked development dependencies | test: backend/demo/frontend tests"
 	@echo "validate: lint, types, tests, production frontend build (no lab traffic)"
+	@echo "audit: check locked dependencies against OSV and npm (requires network)"
 	@echo "up: local workspace | demo-up: workspace plus vulnerable local demo"
 	@echo "down: stop local services and retain data | compatibility-*: opt-in local labs"
 
@@ -11,6 +12,11 @@ install: backend-install frontend-install
 test: backend-test demo-test frontend-test
 
 validate: backend-lint demo-lint frontend-check test frontend-build
+
+.PHONY: audit
+audit:
+	uv audit --project backend --locked
+	npm audit --prefix frontend
 
 up:
 	docker compose up --build --detach --wait

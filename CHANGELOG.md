@@ -1,6 +1,36 @@
 # Changelog
 
-## Unreleased
+## 1.0.0-rc.2 (unreleased)
+
+The second release candidate adds offline authorization suites and comparison
+of saved runs. Before upgrading from RC1, back up the encrypted database and
+keep the existing key separately. See the [upgrade instructions](docs/secret-storage.md#upgrading-encrypted-storage).
+
+### Added
+
+- Release comparisons for saved test runs. Optional build labels, per-case
+  changes, evidence links, and coverage deltas keep regressions separate from
+  policy edits, identity changes, and reused responses.
+- Schema `0010` adds an optional release label to run history. Existing runs
+  keep their original snapshots.
+- Authorization Testing 2.0 and Test suites. Set expectations per request and
+  identity, review resource ownership and response content, and preserve offline
+  results with coverage and links to the exact observations used.
+- Schema `0009` adds engagement-scoped suites and run history. Existing requests,
+  findings, retests and report revisions remain unchanged.
+- `make audit` checks the locked Python and frontend packages against OSV and npm.
+
+### Changed
+
+- Updated workspace navigation, responsive panels, dialogs, keyboard focus and
+  locally hosted IBM Plex fonts for desktop, tablet and phone layouts.
+- Updated SvelteKit, adapter-node, Vite, certifi and OpenTelemetry API to
+  address dependency advisories.
+
+### Fixed
+
+- Older databases upgrading through `0005` now preserve UTC timestamps without
+  relying on the deprecated SQLite datetime adapter.
 
 ## [1.0.0-rc.1] - 2026-10-08
 

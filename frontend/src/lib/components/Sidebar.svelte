@@ -1,22 +1,13 @@
 <script lang="ts">
-  import type { EngagementDetail } from '../types';
+  import { innerWidth } from 'svelte/reactivity/window';
+
+  import type { WorkspaceView } from '../types';
+  import Icon from './Icon.svelte';
 
   let {
-    engagement,
-    assessmentCount,
-    requestCount,
-    attackSurfaceCount,
-    identityCount,
-    candidateCount,
-    findingCount,
-    evidenceCount,
-    retestCount,
-    attackChainCount,
-    activeView,
-    onview,
-    oncreate
+    assessmentCount, requestCount, attackSurfaceCount, identityCount, candidateCount,
+    findingCount, evidenceCount, retestCount, attackChainCount, activeView, onview, oncreate
   }: {
-    engagement: EngagementDetail | null;
     assessmentCount: number;
     requestCount: number;
     attackSurfaceCount: number;
@@ -26,54 +17,81 @@
     evidenceCount: number;
     retestCount: number;
     attackChainCount: number;
-    activeView: 'assessments' | 'requests' | 'attack-surface' | 'identities' | 'matrix' | 'candidates' | 'findings' | 'evidence' | 'retests' | 'attack-chains' | 'reports';
-    onview: (view: 'assessments' | 'requests' | 'attack-surface' | 'identities' | 'matrix' | 'candidates' | 'findings' | 'evidence' | 'retests' | 'attack-chains' | 'reports') => void;
+    activeView: WorkspaceView;
+    onview: (view: WorkspaceView) => void;
     oncreate: () => void;
   } = $props();
 
+  const compact = $derived((innerWidth.current ?? Infinity) <= 900);
+  let drawer = $state<HTMLDialogElement>();
+  const sections = $derived([
+    { title: 'Workspace', items: [
+      ['assessments', 'Assessment Runs', assessmentCount],
+      ['requests', 'Requests', requestCount],
+      ['attack-surface', 'Attack Surface', attackSurfaceCount]
+    ] },
+    { title: 'Access control', items: [
+      ['identities', 'Identities', identityCount],
+      ['matrix', 'Auth matrix', null],
+      ['test-suites', 'Test suites', null]
+    ] },
+    { title: 'Review', items: [
+      ['candidates', 'Candidates', candidateCount],
+      ['findings', 'Findings', findingCount],
+      ['evidence', 'Evidence', evidenceCount],
+      ['retests', 'Retests', retestCount],
+      ['attack-chains', 'Attack Chains', attackChainCount],
+      ['reports', 'Report', null]
+    ] }
+  ] as const);
 </script>
 
-<aside class="sidebar">
+{#snippet navigation()}
   <div class="brand-block">
-    <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div><strong>Faultweaver</strong><small>LOCAL WORKSPACE</small></div>
-  </div>
-
-  <div class="sidebar-section">
-    <span class="section-label">ENGAGEMENT</span>
-    {#if engagement}
-      <div class="engagement-summary">
-        <span class="engagement-initial">{engagement.name.slice(0, 2).toUpperCase()}</span>
-        <div><strong>{engagement.name}</strong><small>{engagement.status}</small></div>
-      </div>
-    {:else}
-      <p class="muted-copy">No engagement selected.</p>
+    <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none" stroke-width="2.5">
+      <path d="M2 6h27M2 15h20M2 24h12" stroke="var(--accent)" />
+      <path d="m21 19 6 5-6 5" stroke="var(--text)" />
+    </svg>
+    <strong>Faultweaver</strong>
+    {#if compact}
+      <button class="icon-button" type="button" aria-label="Close navigation" onclick={() => drawer?.close()}>
+        <Icon name="close" size={18} />
+      </button>
     {/if}
-    <button class="text-action" type="button" onclick={oncreate}>＋ New engagement</button>
   </div>
-
+  <button class="button secondary create-engagement" id={compact ? undefined : 'workspace-actions'}
+    type="button" onclick={() => { drawer?.close(); oncreate(); }}>
+    <Icon name="plus" /> New engagement
+  </button>
   <nav aria-label="Engagement workspace">
-    <button aria-label="Assessment Runs" class:active={activeView === 'assessments'} class="nav-item" type="button" onclick={() => onview('assessments')} aria-current={activeView === 'assessments' ? 'page' : undefined}>
-      <span class="nav-glyph">⌾</span><span>Assessments</span><em>{assessmentCount}</em>
-    </button>
-    <button aria-label="Requests" class:active={activeView === 'requests'} class="nav-item" type="button" onclick={() => onview('requests')} aria-current={activeView === 'requests' ? 'page' : undefined}>
-      <span class="nav-glyph">↗</span><span>Requests</span><em>{requestCount}</em>
-    </button>
-    <button aria-label="Attack Surface" class:active={activeView === 'attack-surface'} class="nav-item" type="button" onclick={() => onview('attack-surface')} aria-current={activeView === 'attack-surface' ? 'page' : undefined}>
-      <span class="nav-glyph">⌗</span><span>Attack Surface</span><em>{attackSurfaceCount}</em>
-    </button>
-    <button aria-label="Identities" class:active={activeView === 'identities'} class="nav-item" type="button" onclick={() => onview('identities')}><span class="nav-glyph">◎</span><span>Identities</span><em>{identityCount}</em></button>
-    <button aria-label="Auth matrix" class:active={activeView === 'matrix'} class="nav-item" type="button" onclick={() => onview('matrix')}><span class="nav-glyph">▦</span><span>Auth matrix</span></button>
-    <button aria-label="Candidates" class:active={activeView === 'candidates'} class="nav-item" type="button" onclick={() => onview('candidates')}><span class="nav-glyph">◇</span><span>Candidates</span><em>{candidateCount}</em></button>
-    <button aria-label="Findings" class:active={activeView === 'findings'} class="nav-item" type="button" onclick={() => onview('findings')}><span class="nav-glyph">◆</span><span>Findings</span><em>{findingCount}</em></button>
-    <button aria-label="Evidence" class:active={activeView === 'evidence'} class="nav-item" type="button" onclick={() => onview('evidence')}><span class="nav-glyph">▣</span><span>Evidence</span><em>{evidenceCount}</em></button>
-    <button aria-label="Retests" class:active={activeView === 'retests'} class="nav-item" type="button" onclick={() => onview('retests')}><span class="nav-glyph">↻</span><span>Retests</span><em>{retestCount}</em></button>
-    <button aria-label="Attack Chains" class:active={activeView === 'attack-chains'} class="nav-item" type="button" onclick={() => onview('attack-chains')}><span class="nav-glyph">⌁</span><span>Attack Chains</span><em>{attackChainCount}</em></button>
-    <button aria-label="Report" class:active={activeView === 'reports'} class="nav-item" type="button" onclick={() => onview('reports')} aria-current={activeView === 'reports' ? 'page' : undefined}><span class="nav-glyph">▤</span><span>Report</span></button>
+    {#each sections as section}
+      <div class="nav-group">
+        <span class="section-label">{section.title}</span>
+        {#each section.items as [view, label, count]}
+          <button class="nav-item" type="button" aria-label={label} aria-current={activeView === view ? 'page' : undefined}
+            onclick={() => { drawer?.close(); onview(view); }}>
+            <Icon name={view} size={18} />
+            <span>{label}</span>
+            {#if count !== null}<span class="nav-count">{count}</span>{/if}
+          </button>
+        {/each}
+      </div>
+    {/each}
   </nav>
-
   <div class="sidebar-footer">
     <span class="connection-dot"></span>
-    <div><strong>Local engine</strong><small>NO CLOUD CONNECTION</small></div>
+    <div><strong>Local engine</strong><small>No cloud connection</small></div>
   </div>
-</aside>
+{/snippet}
+
+{#if compact}
+  <button class="icon-button menu-trigger" id="workspace-actions" aria-label="Open navigation" type="button" aria-haspopup="dialog"
+    onclick={() => drawer?.showModal()}>
+    <Icon name="menu" size={20} />
+  </button>
+  <dialog class="nav-drawer" bind:this={drawer} aria-label="Workspace navigation" closedby="any">
+    <div class="sidebar">{@render navigation()}</div>
+  </dialog>
+{:else}
+  <aside class="sidebar">{@render navigation()}</aside>
+{/if}

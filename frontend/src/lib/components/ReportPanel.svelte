@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { onMount } from 'svelte';
   import { api } from '../api';
   import { eligibleChains, eligibleFindings, exportPath, generateReport, previewHTML, reportBase,
@@ -138,7 +139,7 @@
       </select></label>
       <form onsubmit={(event) => { event.preventDefault(); void create(); }}>
         <label>New report title<input maxlength="200" required bind:value={newTitle} disabled={busy} /></label>
-        <button class="button secondary" disabled={busy || !newTitle.trim()} type="submit">＋ Create draft</button>
+        <button class="button secondary" disabled={busy || !newTitle.trim()} type="submit"><Icon name="plus" /> Create draft</button>
       </form>
     </div>
     {#if selected && form}
@@ -206,32 +207,51 @@
 
 <style>
   .report-workspace { max-width: 1500px; margin: auto; min-width: 0; }
-  .report-picker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 1rem; margin-bottom: 1rem; }
+  .report-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr)); gap: 1rem; margin-bottom: 1rem; }
   .report-picker form, .report-actions, .report-downloads { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; }
-  .report-picker form label { flex: 1; }
-  label { display: flex; flex-direction: column; gap: .5rem; min-width: 0; font-size: .8rem; color: var(--muted); }
+  .report-picker form label { flex: 1 1 16rem; }
+  .report-picker .button { align-self: end; min-height: 44px; }
+  label { display: flex; flex-direction: column; gap: .5rem; min-width: 0; font-size: var(--body); color: var(--muted); }
   input:not([type=checkbox]), select, textarea { width: 100%; min-width: 0; padding: .7rem; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; border-radius: 4px; }
   textarea { resize: vertical; line-height: 1.7; }
   .report-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding: 1rem; border: 1px solid var(--border); background: var(--panel); }
   .report-toolbar > div:first-child { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
   .report-toolbar small, .muted-copy { color: var(--muted); line-height: 1.65; }
   .report-sections { display: flex; flex-wrap: wrap; gap: .3rem; padding: .8rem 0; }
-  .report-sections button { padding: .65rem .8rem; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: .78rem; }
+  .report-sections button { padding: .65rem .8rem; border: 1px solid transparent; background: transparent; color: var(--muted); font-size: var(--body); }
+  .report-sections button:hover { color: var(--text); background: var(--panel-soft); }
   .report-sections button.active { color: var(--accent-bright); background: var(--accent-bg); border-color: var(--border); }
   .report-editor { display: grid; gap: 1.3rem; min-width: 0; margin: 0; padding: 1.3rem; border: 1px solid var(--border); background: var(--panel); }
-  .report-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-  .report-metrics div { display: flex; flex-direction: column; padding: 1rem; background: var(--panel-raised); }
-  .report-metrics strong { font-size: 1.7rem; }.report-metrics span { color: var(--muted); font-size: .76rem; }
-  .report-review { border-left: 3px solid var(--warning); padding: .5rem 1rem; font-size: .8rem; }
+  .report-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .report-metrics div { display: grid; align-content: start; gap: .35rem; padding: 1rem; background: var(--panel-raised); }
+  .report-metrics strong { font: 600 1.2rem var(--mono); }
+  .report-metrics span { color: var(--muted); font-size: var(--control); overflow-wrap: anywhere; }
+  .report-review { border-left: 3px solid var(--warning); padding: .5rem 1rem; font-size: var(--body); }
   .report-review h2 { font-size: 1rem; }.report-review li { margin: .4rem 0; }
   .report-options { display: flex; flex-wrap: wrap; gap: 1.3rem; }.check-row { flex-direction: row; align-items: center; }
   .report-selection { display: grid; gap: .6rem; }.report-selection label { flex-direction: row; align-items: start; padding: 1rem; border: 1px solid var(--border); cursor: pointer; }
   .report-selection span { display: grid; gap: .4rem; min-width: 0; }.report-selection strong { color: var(--text); overflow-wrap: anywhere; }.report-selection em { color: var(--warning); font-style: normal; }
   input[type=checkbox] { accent-color: var(--accent); min-width: 16px; min-height: 16px; }
-  .report-retests { list-style: none; padding: 0; }.report-retests li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; border-bottom: 1px solid var(--border); padding: .8rem 0; }
+  .report-retests { list-style: none; padding: 0; overflow-wrap: anywhere; }
+  .report-retests li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; border-bottom: 1px solid var(--border); padding: .8rem 0; }
   .report-downloads { margin: 1.3rem 0; }.report-downloads label { flex: 1; min-width: min(260px, 100%); }
   iframe { display: block; width: 100%; height: 850px; border: 1px solid var(--border); background: white; }
   .report-notice { color: var(--accent-bright); font-size: .85rem; }
   :is(button, a, input, textarea, select):focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 3px; }
-  @media (max-width: 768px) { .report-picker { grid-template-columns: 1fr; }.report-editor { padding: .8rem; }.report-metrics { gap: .4rem; }.report-metrics div { padding: .7rem; }.report-metrics span { font-size: .67rem; }.report-sections button { flex: 1 1 130px; }.report-downloads { align-items: stretch; }.report-downloads a { flex: 1; text-align: center; }iframe { height: 700px; } }
+  @media (max-width: 768px) {
+    .report-editor { padding: .8rem; }
+    .report-metrics div { padding: .65rem .45rem; }
+    .report-actions { width: 100%; }
+    .report-actions .button { flex: 1 0 auto; }
+    .report-sections button { flex: 1 1 130px; }
+    .report-downloads { align-items: stretch; }
+    .report-downloads a { flex: 1; text-align: center; }
+    iframe { height: 700px; }
+  }
 </style>

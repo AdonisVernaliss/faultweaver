@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { onMount } from 'svelte';
 
   import { assessmentIsActive, assessmentProgress, loadAssessment, stopAssessment } from '../assessments';
@@ -98,15 +99,15 @@
 </script>
 
 <section class="workspace-page assessment-page" aria-labelledby="assessment-title">
-  <header class="workspace-header"><div><span class="eyebrow">AUTHORIZED BASELINE</span><h1 id="assessment-title">Assessment Runs</h1><p>Bounded discovery and passive analysis. Candidates always require manual verification.</p></div><button class="button primary" type="button" onclick={onnew}>＋ New Baseline</button></header>
+  <header class="workspace-header"><div><span class="eyebrow">AUTHORIZED BASELINE</span><h1 id="assessment-title">Assessment Runs</h1><p>Bounded discovery and passive analysis. Candidates always require manual verification.</p></div><button class="button primary" type="button" onclick={onnew}><Icon name="plus" /> New Baseline</button></header>
 
-  <div class="assessment-workspace">
+  <div class="assessment-workspace" class:empty-split={!runs.length && !loading && !detail}>
     <aside class="record-list assessment-run-list" aria-label="Assessment runs">
       {#each runs as run}
-        <button class:active={selectedId === run.id} type="button" onclick={() => selectRun(run.id)}>
+        <button class:active={selectedId === run.id} aria-pressed={selectedId === run.id} type="button" onclick={() => selectRun(run.id)}>
           <span class="record-id">{run.display_id}</span><strong>{run.target_url}</strong><small>{assessmentProgress(run)}</small><em class:running={assessmentIsActive(run)}>{run.status}</em>
         </button>
-      {:else}<div class="empty-workspace"><span class="empty-glyph">⌾</span><strong>No baseline runs</strong><p>Start with one exact in-scope HTTP or HTTPS target.</p></div>{/each}
+      {:else}<div class="empty-workspace"><span class="empty-glyph"><Icon name="assessments" size={26} /></span><strong>No baseline runs</strong><p>Start with one exact in-scope HTTP or HTTPS target.</p></div>{/each}
     </aside>
 
     {#if loading}<div class="detail-placeholder"><span class="spinner"></span>Loading assessment…</div>
@@ -115,7 +116,7 @@
         <header class="assessment-heading"><div><span class="eyebrow">{detail.display_id} · {detail.status}</span><h2>{detail.target_url}</h2><p>{assessmentProgress(detail)}</p></div>{#if assessmentIsActive(detail)}<button class="button ghost danger" type="button" onclick={stop} disabled={stopping || detail.stop_requested}>{stopping || detail.stop_requested ? 'Stopping…' : 'Stop gracefully'}</button>{/if}</header>
         <div class="assessment-counters"><span><small>REQUESTS</small><strong>{detail.request_count}/{detail.max_requests}</strong></span><span><small>PAGES</small><strong>{detail.page_count}/{detail.max_pages}</strong></span><span><small>ENDPOINTS</small><strong>{detail.endpoint_count}</strong></span><span><small>OBSERVATIONS</small><strong>{detail.observation_count}</strong></span><span><small>CANDIDATES</small><strong>{detail.candidate_count}</strong></span><span><small>FAILED</small><strong>{detail.failed_request_count}</strong></span></div>
         {#if detail.status === 'Running'}<div class="live-progress" role="status"><i></i><strong>Running at depth {detail.current_depth}</strong><code>{detail.current_url ?? 'Preparing next request'}</code><span>{detail.queued_count} queued</span></div>{/if}
-        <nav class="assessment-tabs" aria-label="Assessment detail sections">{#each ['overview', 'surface', 'requests', 'observations', 'candidates', 'warnings', 'configuration'] as item}<button class:active={tab === item} type="button" onclick={() => (tab = item as Tab)}>{item}</button>{/each}</nav>
+        <nav class="assessment-tabs" aria-label="Assessment detail sections">{#each ['overview', 'surface', 'requests', 'observations', 'candidates', 'warnings', 'configuration'] as item}<button class:active={tab === item} aria-pressed={tab === item} type="button" onclick={() => (tab = item as Tab)}>{item}</button>{/each}</nav>
 
         <div class="assessment-section">
           {#if tab === 'overview'}

@@ -8,10 +8,10 @@ traffic through manual verification, evidence, retesting, and reporting.
 [Quick Start](#quick-start) · [Workflow](#core-workflow) ·
 [Documentation](#documentation) · [Security](SECURITY.md)
 
-![Faultweaver showing a bounded assessment of the synthetic Northstar Billing application](docs/images/overview.png)
+![Test suites comparing two synthetic billing builds, with one regression and one recovery](docs/images/release-comparison.png)
 
-*A local Northstar Billing assessment: explicit scope, bounded discovery, and
-observations kept separate from confirmed Findings. All screenshots use synthetic data.*
+*The current workspace comparing two saved runs. Four cases have comparable
+evidence across both builds. All screenshots use synthetic data.*
 
 ## What is Faultweaver?
 
@@ -43,6 +43,12 @@ See the [first assessment walkthrough](docs/getting-started.md#first-assessment)
 - **Identity & Authorization** — engagement-scoped authentication contexts,
   cross-identity comparisons, and a matrix that distinguishes observed results
   from untested combinations.
+- **[Test suites](docs/getting-started.md#authorization-test-suites)** — saved
+  access expectations, ownership and content reviews, coverage, and immutable
+  runs evaluated offline against recorded responses.
+- **[Release comparisons](docs/getting-started.md#compare-releases)** — compare
+  two saved runs, review regressions and recoveries, and identify cases with
+  changed policies or missing fresh observations.
 - **Findings & Evidence** — reviewed Candidates, operator-authored Findings,
   immutable redacted snapshots, stable identifiers, and lifecycle history.
 - **Attack Chains** — ordered Finding and intermediate steps, linked Evidence,
@@ -57,7 +63,11 @@ See the [first assessment walkthrough](docs/getting-started.md#first-assessment)
 ## Screenshots
 
 <details>
-<summary>Explore four workspace views</summary>
+<summary>Explore five workspace views from v1.0.0-rc.1</summary>
+
+### Assessment overview
+
+![A bounded assessment of the synthetic Northstar Billing application](docs/images/overview.png)
 
 ### Request Explorer
 
@@ -90,16 +100,23 @@ infer chains or execute their steps.
 
 ## Quick Start
 
-The latest published version is the **v1.0.0-rc.1** release candidate.
-See the [changelog](CHANGELOG.md) for release details.
+**Pre-release software.** This source tree targets **v1.0.0-rc.2**.
+The latest published version is **v1.0.0-rc.1**. The [RC2 changes](CHANGELOG.md)
+include test suites, release comparisons and the revised workspace.
 
 For a fresh local installation on macOS or Linux, install Docker with Compose,
-Python 3.13, `uv`, Git, and `make`. Node.js is
-not required on the host for Docker startup.
+Python 3.13, `uv`, Git, and `make`. Docker provides Node.js. To get the
+public repository, run the following commands. If you already have the RC2
+source, skip this step and open its root directory.
 
 ```bash
 git clone https://github.com/AdonisVernaliss/faultweaver.git
 cd faultweaver
+```
+
+For a new database, initialize the key once and start the services.
+
+```bash
 uv sync --locked --project backend --all-groups
 export FAULTWEAVER_KEY_PROVIDER=file
 export FAULTWEAVER_MASTER_KEY_FILE="${FAULTWEAVER_MASTER_KEY_FILE:-$HOME/.local/share/faultweaver-keys/master.json}"
@@ -114,8 +131,9 @@ The key must stay outside every Git repository and data volume. Back it up
 separately: **key loss is unrecoverable**. `init-key` is a one-time operation and
 never replaces an existing key. On later starts, restore the same environment
 variables and run `make up`. `make down` stops services without deleting data.
-Existing plaintext databases require the explicit
-[migration procedure](docs/secret-storage.md#legacy-migration).
+For an existing installation, follow the
+[encrypted upgrade](docs/secret-storage.md#upgrading-encrypted-storage) or
+[legacy plaintext conversion](docs/secret-storage.md#legacy-migration) instructions.
 
 For an optional practice target, run `make demo-up`. **Northstar Billing is
 intentionally vulnerable** and disabled by default. Use `http://demo:8088/` as
@@ -178,6 +196,7 @@ See the [reporting guide](docs/reporting.md) for draft, revision, and export beh
 - [Architecture](docs/architecture.md) — data model, imports, and service boundaries.
 - [Reporting](docs/reporting.md) — report composition and immutable revisions.
 - [Secret storage](docs/secret-storage.md) — providers, backups, loss, and migration.
+- [Release readiness](docs/release-readiness.md) — local validation, upgrade results and open release steps.
 - [Northstar Billing](docs/demo-saas.md) — intentionally vulnerable local demo.
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
@@ -189,7 +208,7 @@ See the [reporting guide](docs/reporting.md) for draft, revision, and export beh
   JavaScript, authenticate, or submit forms; cURL import supports a bounded subset.
 - Exports are confidential plaintext. Redaction is not a general PII classifier.
 - No key rotation or recovery after key loss; encryption does not protect an unlocked host.
-- Chromium is the validated browser. Other browsers have not been certified.
+- Browser coverage varies by build. See the [tested platforms](docs/release-readiness.md#browser-coverage).
 - Validation is bounded, not enterprise-scale or independent security certification.
 - No native PDF exporter; HTML provides print styles for external printing.
 
@@ -198,6 +217,7 @@ See the [reporting guide](docs/reporting.md) for draft, revision, and export beh
 FastAPI, SQLAlchemy, and SQLCipher form the backend; SvelteKit and TypeScript
 form the frontend. For native development, use Python 3.13, `uv`, and Node.js
 22.17 or later within the 22.x series. CI uses Python 3.13 and Node.js 22.
+The [release checks](docs/release-readiness.md) list the exact runtimes tested.
 
 ```bash
 make install
@@ -206,6 +226,8 @@ make validate
 
 Locked installs, Ruff checks, backend/demo tests, Svelte/TypeScript checks,
 frontend tests, and the production frontend build run without lab traffic.
+Run `make audit` separately to check the locked packages against OSV and npm.
+This requires network access and a version of `uv` with the `audit` command.
 External compatibility runners are separate, explicit `make compatibility-*`
 commands documented in their matrices. See
 [native development](docs/getting-started.md#native-development) for API/web startup.

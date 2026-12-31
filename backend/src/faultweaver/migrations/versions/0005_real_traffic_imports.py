@@ -111,7 +111,8 @@ def _backfill_existing_endpoints() -> None:
         sa.text("SELECT id, engagement_id, source, method, url, path FROM http_exchanges")
     ).mappings()
     endpoints: dict[tuple[str, str], tuple[str, set[str]]] = {}
-    now = datetime.now(UTC)
+    # Preserve the legacy SQLite timestamp format without its implicit adapter.
+    now = datetime.now(UTC).isoformat(" ")
     for row in rows:
         parsed = urlsplit(row["url"])
         scheme = parsed.scheme.lower() or None

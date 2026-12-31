@@ -1,3 +1,7 @@
+export type WorkspaceView =
+  | 'assessments' | 'requests' | 'attack-surface' | 'identities' | 'matrix' | 'test-suites'
+  | 'candidates' | 'findings' | 'evidence' | 'retests' | 'attack-chains' | 'reports';
+
 export type EngagementStatus = 'draft' | 'active' | 'reporting' | 'complete' | 'archived';
 
 export interface Engagement {

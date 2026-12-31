@@ -54,7 +54,7 @@ for vulnerabilities in Faultweaver itself. Include the affected version, impact,
 and a minimal sanitized reproduction. Do not send real target credentials, keys,
 databases, or assessment evidence. Do not disclose sensitive reports in public issues.
 
-The current version is a release candidate, not a stable release. The
-[local release audit](docs/full-release-audit.md) records development verification,
-not independent third-party assurance, an SLA, a supported-version policy, or a
-vulnerability-free release.
+The current version is a release candidate. The
+[release readiness review](docs/release-readiness.md) records local validation
+and its limits. Independent assurance, a service-level agreement and a
+supported-version policy are outside its scope.

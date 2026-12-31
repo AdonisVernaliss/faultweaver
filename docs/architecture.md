@@ -14,6 +14,7 @@ Browser
             -> bounded scoped crawler and modular passive baseline checks
             -> scope-gated replay client
             -> response normalization, structured diff, and candidate analysis
+            -> authorization policies, offline test suites and saved runs
             -> finding, immutable evidence, operator note, and retest lifecycle
             -> ordered, operator-authored attack chain composition
             -> canonical report drafts, immutable revisions and offline renderers
@@ -38,13 +39,19 @@ Optional local validation profile
   discovery, bounded HTTP capture, run recovery, and modular passive checks.
 - `identities` owns local authentication contexts and applies them only within their engagement.
 - `analysis` normalizes bounded responses, stores explainable comparisons, derives the authorization matrix, and emits conservative candidates.
+- `suites` stores versioned authorization cases and immutable run results. The
+  matrix and suite preview use the same latest observation per original request
+  and identity, ordered by capture time and then ID. Evaluation reads metadata.
+  The operator reviews content through the existing redacted request detail view.
 - `findings` owns explicit candidate promotion, stable display IDs, report prose, immutable evidence snapshots, operator notes, retest attempts, and append-only lifecycle events.
 - `attack_chains` owns engagement-scoped `AC-###` identifiers, narrative impact, ordered steps, evidence references, explicit validation, archival, and append-only lifecycle events.
 - `reports` owns `REP-###` drafts, consistent canonical snapshots and immutable
   revisions rendered as HTML/Markdown/JSON; it never reads raw HTTP/Identity data.
 - `storage` owns independent keys, authenticated database opening, process locks
   and explicit offline legacy conversion. Schema `0007` records encrypted storage
-  policy; `0008` adds Reports/revisions and a per-Engagement Report counter.
+  policy. Schema `0008` adds Reports/revisions and a per-Engagement Report counter.
+  Schema `0009` adds `test_suites` and `test_suite_runs`.
+  Schema `0010` adds nullable `release_label` to `test_suite_runs`.
 
 Every replay URL is checked in the networking layer before a request is sent. Redirects are handled one hop at a time and checked before following. Sensitive authorization and cookie headers are removed if a redirect changes origin. Response capture is bounded to one megabyte by default.
 
@@ -63,6 +70,28 @@ Chains and individual steps may reference existing immutable Evidence records. T
 Validation is explicit. A chain must have a title, at least two meaningful steps, contiguous unique positions, and valid active Finding references before it can become `Validated`. Editing its narrative or structure returns it to `Draft` so the revised path must be reviewed again. Archival is non-destructive: archived chains remain readable with their ordering, evidence links, and history, but can no longer be edited.
 
 ## Persistence
+
+The `/api/engagements/{engagement_id}/test-suites` collection lists and creates
+suites. Each suite supports GET, PUT for full definition replacement and PATCH
+for archiving or restoring. Writes to existing suites require their current
+version. POST to `/{suite_id}/runs` binds the ordered evidence IDs and optional
+content decisions to that version in one transaction. A stale version or
+changed evidence IDs return 409. GET `/{suite_id}/runs/{run_id}` reads the
+stored policy, observation metadata, review decisions and totals. Runs retain
+source references without copying concrete paths, request or response bodies
+or authentication headers. The UI resolves path labels from the current matrix
+by original request ID. Identity captures are timestamped before reading the
+identity so changes during capture invalidate the result.
+
+When saving a run, `release_label` accepts up to 80 characters and can be
+omitted. GET `/{suite_id}/runs/{run_id}/compare?baseline_id={earlier_run_id}`
+reads two stored runs in the same engagement and suite. Both IDs are scoped
+before ordering by recording time and ID. Ineligible dates return 422 and
+unknown or unrelated runs return 404. Comparison never queries live traffic
+or changes the suite, findings, or retests. New snapshots include the identity
+edit timestamp. For legacy snapshots the comparison uses the recorded name
+and any available edit timestamp. Identity edits between two legacy runs may
+be invisible if the name stayed the same.
 
 All tables and indexes described below are protected by SQLCipher, including
 Report drafts and revision documents. The SQLite-compatible filename/URL is not

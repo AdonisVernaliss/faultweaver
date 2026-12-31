@@ -1,5 +1,8 @@
 # Full product and security release audit
 
+This historical review covers schema `0008`. See
+[release readiness](release-readiness.md) for the `0010` upgrade and current checks.
+
 Local release-gate review, 2026-10-07. **READY WITH DOCUMENTED LIMITATIONS** for
 a separately authorized public release-candidate publication. This is a local
 development audit, not independent third-party assurance or complete vulnerability

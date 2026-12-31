@@ -1,17 +1,18 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
 
   import { api } from '../lib/api';
   import { createRequestPageLoader, mergeRequestPages } from '../lib/request-browser';
   import AssessmentPanel from '../lib/components/AssessmentPanel.svelte';
   import AttackChainPanel from '../lib/components/AttackChainPanel.svelte';
   import AttackSurfacePanel from '../lib/components/AttackSurfacePanel.svelte';
-  import AuthorizationMatrix from '../lib/components/AuthorizationMatrix.svelte';
+  import SuitePanel from '../lib/components/SuitePanel.svelte';
   import CandidatePanel from '../lib/components/CandidatePanel.svelte';
   import ComparisonDialog from '../lib/components/ComparisonDialog.svelte';
   import CreateEngagementDialog from '../lib/components/CreateEngagementDialog.svelte';
   import EvidencePanel from '../lib/components/EvidencePanel.svelte';
   import FindingPanel from '../lib/components/FindingPanel.svelte';
+  import Icon from '../lib/components/Icon.svelte';
   import IdentityPanel from '../lib/components/IdentityPanel.svelte';
   import ImportDialog from '../lib/components/ImportDialog.svelte';
   import NewAssessmentDialog from '../lib/components/NewAssessmentDialog.svelte';
@@ -21,6 +22,7 @@
   import ScopeDialog from '../lib/components/ScopeDialog.svelte';
   import Sidebar from '../lib/components/Sidebar.svelte';
   import type {
+    WorkspaceView,
     AttackChain,
     AttackSurfaceEndpoint,
     AssessmentRun,
@@ -70,7 +72,7 @@
   let focusedAssessmentId = $state('');
   let focusedCandidateId = $state('');
   let selected = $state<ExchangeDetail | null>(null);
-  let activeView = $state<'assessments' | 'requests' | 'attack-surface' | 'identities' | 'matrix' | 'candidates' | 'findings' | 'evidence' | 'retests' | 'attack-chains' | 'reports'>('assessments');
+  let activeView = $state<WorkspaceView>('assessments');
   let reportDirty = $state(false);
   let loading = $state(true);
   let loadingEngagement = $state(false);
@@ -219,7 +221,10 @@
     if (!engagement || loadingEngagement) return;
     const epoch = engagementEpoch;
     const next = await api<Identity[]>(`engagements/${engagement.id}/identities`);
-    if (epoch === engagementEpoch) identities = next;
+    if (epoch === engagementEpoch) {
+      identities = next;
+      await refreshAnalysis();
+    }
   }
 
   async function refreshAnalysis() {
@@ -383,13 +388,26 @@
     if (id !== engagement?.id || loadingEngagement) return;
     const epoch = engagementEpoch;
     const selectId = 'batch' in result ? result.request_ids[0] : result.id;
-    await Promise.all([refreshRequests(selectId), refreshImports()]);
+    await Promise.all([refreshRequests(selectId), refreshImports(), refreshAnalysis()]);
     if (epoch !== engagementEpoch) return;
     showNotice('batch' in result ? `${result.batch.display_id} imported without sending traffic` : 'Request imported without sending traffic');
   }
 
   function openImport() {
     importDialog = true;
+  }
+
+  async function showWorkspace(view: WorkspaceView) {
+    if (view !== activeView && reportDirty && !window.confirm('Discard unsaved report edits and leave Report?')) return;
+    if (view !== activeView) reportDirty = false;
+    activeView = view;
+    await tick();
+    window.scrollTo(0, 0);
+    const heading = document.querySelector<HTMLElement>('#workspace h1');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
   }
 
   function scopeUrl(scope: ScopeRule): string {
@@ -412,9 +430,9 @@
   <meta name="description" content="Local-first Web/API penetration-testing workspace" />
 </svelte:head>
 
+<a class="skip-link" href="#workspace">Skip to workspace</a>
 <div class="app-shell">
   <Sidebar
-    {engagement}
     {requestCount}
     assessmentCount={assessments.length}
     identityCount={identities.length}
@@ -425,19 +443,15 @@
     attackChainCount={attackChains.filter((item) => item.status !== 'Archived').length}
     attackSurfaceCount={attackSurface.length}
     {activeView}
-    onview={(view) => {
-      if (view !== activeView && reportDirty && !window.confirm('Discard unsaved report edits and leave Report?')) return;
-      if (view !== activeView) reportDirty = false;
-      activeView = view;
-    }}
+    onview={showWorkspace}
     oncreate={() => (createDialog = true)}
   />
 
-  <main class="main-workspace">
+  <main class="main-workspace" id="workspace" tabindex="-1">
     <header class="topbar">
-      <div class="mobile-brand">FW</div>
       {#if engagement}
         <label class="engagement-select">
+          <span class="section-label" aria-hidden="true">Engagement</span>
           <span class="sr-only">Current engagement</span>
           <select value={engagement.id} onchange={async (event) => { const select = event.currentTarget; await selectEngagement(select.value); select.value = engagement?.id ?? ''; }}>
             {#each engagements as item}
@@ -450,12 +464,12 @@
         <strong>Faultweaver workspace</strong>
       {/if}
       <div class="topbar-spacer"></div>
-      <span class="safety-label">AUTHORIZED TARGETS ONLY</span>
+        <span class="safety-label"><Icon name="scope" size={15} /> Authorized targets only</span>
     </header>
 
     {#if error}
       <div class="error-banner" role="alert">
-        <strong>Action failed</strong><span>{error}</span><button aria-label="Dismiss error" onclick={() => (error = '')}>×</button>
+        <strong>Action failed</strong><span>{error}</span><button aria-label="Dismiss error" onclick={() => (error = '')}><Icon name="close" /></button>
       </div>
     {/if}
 
@@ -467,7 +481,7 @@
     {:else if engagement}
       <section class:empty={scopes.length === 0} class="scope-strip" id="scope">
         <div class="scope-strip-title">
-          <span class="scope-icon">⌾</span>
+          <span class="scope-icon"><Icon name="scope" size={20} /></span>
           <div>
             <small>AUTHORIZED SCOPE</small>
             <strong
@@ -485,7 +499,7 @@
           <p>Add an exact scheme, hostname, port, and path boundary before importing traffic.</p>
         {/if}
         <button class="button secondary" type="button" onclick={() => (scopeDialog = true)}>
-          ＋ Add scope
+          <Icon name="plus" /> Add scope
         </button>
       </section>
 
@@ -516,8 +530,8 @@
         <AttackSurfacePanel endpoints={attackSurface} batches={importBatches} onimport={openImport} />
       {:else if activeView === 'identities'}
         <IdentityPanel engagementId={engagement.id} {identities} onchanged={refreshIdentities} />
-      {:else if activeView === 'matrix'}
-        <AuthorizationMatrix {matrix} onopen={openEvidence} />
+      {:else if activeView === 'matrix' || activeView === 'test-suites'}
+        <SuitePanel engagementId={engagement.id} {matrix} view={activeView} onview={showWorkspace} onopen={openEvidence} onrefresh={refreshAnalysis} />
       {:else if activeView === 'candidates'}
         <CandidatePanel engagementId={engagement.id} {candidates} focusId={focusedCandidateId} onchanged={refreshAnalysis} onpromoted={promotedFinding} onevidence={savedEvidence} />
       {:else if activeView === 'findings'}
@@ -545,7 +559,7 @@
   </main>
 </div>
 
-{#if notice}<div class="toast" role="status"><span>✓</span>{notice}</div>{/if}
+{#if notice}<div class="toast" role="status"><Icon name="check" />{notice}</div>{/if}
 
 {#if createDialog}
   <CreateEngagementDialog

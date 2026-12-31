@@ -220,6 +220,7 @@ def test_report_snapshot_remains_immutable_after_source_and_draft_changes(
     revision = generated.json()
     assert revision["revision"] == 1
     old = app_client.get(path + "/revisions/1").json()
+    assert old["application_version"] == app_client.app.version
     app_client.patch(
         "/api/engagements/northstar/findings/finding-2", json={"title": "Changed source"}
     )
@@ -460,7 +461,7 @@ def test_report_upgrade_from_encrypted_0007_and_restart(tmp_path):
             marker.encode() in exported
         )  # Unlabelled operator prose is confidential, not a credential classifier.
         with client.app.state.session_factory() as session:
-            assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0008"
+            assert session.scalar(text("SELECT version_num FROM alembic_version")) == "0010"
     assert marker.encode() not in path.read_bytes()
     with TestClient(create_app(settings, key_provider=MemoryKeyProvider(key))) as client:
         assert client.get(report_path + "/revisions/1/export/json").content == exported

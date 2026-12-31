@@ -1,6 +1,6 @@
 [project]
 name = "faultweaver"
-version = "1.0.0rc1"
+version = "1.0.0rc2"
 description = "Local-first Web/API penetration-testing workspace"
 readme = "README.md"
 requires-python = ">=3.13"

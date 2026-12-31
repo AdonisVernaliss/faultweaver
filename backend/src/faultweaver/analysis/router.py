@@ -11,6 +11,7 @@ from faultweaver.analysis.candidates import authorization_candidate
 from faultweaver.analysis.diffing import compare_responses
 from faultweaver.analysis.models import Candidate, ResponseComparison, candidate_replays
 from faultweaver.analysis.normalization import normalize_response
+from faultweaver.analysis.observations import latest_observations
 from faultweaver.analysis.schemas import (
     AuthorizationMatrixCell,
     AuthorizationMatrixIdentity,
@@ -465,30 +466,12 @@ def authorization_matrix(engagement_id: str, session: SessionDep) -> Authorizati
             .order_by(HttpExchange.created_at)
         )
     )
+    latest = latest_observations(session, engagement_id)
     rows: list[AuthorizationMatrixRow] = []
     for original in originals:
-        replays = list(
-            session.scalars(
-                select(HttpExchange)
-                .options(
-                    load_only(
-                        HttpExchange.id,
-                        HttpExchange.identity_id,
-                        HttpExchange.response_status,
-                        raiseload=True,
-                    )
-                )
-                .where(HttpExchange.parent_exchange_id == original.id)
-                .order_by(HttpExchange.created_at.desc())
-            )
-        )
-        latest_by_identity: dict[str, HttpExchange] = {}
-        for replay in replays:
-            if replay.identity_id is not None:
-                latest_by_identity.setdefault(replay.identity_id, replay)
         cells: dict[str, AuthorizationMatrixCell] = {}
         for identity in identities:
-            replay = latest_by_identity.get(identity.id)
+            replay = latest.get((original.id, identity.id))
             if replay is None:
                 cells[identity.id] = AuthorizationMatrixCell(state="not_tested")
             elif replay.response_status is None:

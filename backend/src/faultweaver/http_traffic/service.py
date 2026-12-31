@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from faultweaver.config import Settings
+from faultweaver.engagements.models import utc_now
 from faultweaver.http_traffic.models import HttpExchange
 from faultweaver.http_traffic.replay import apply_identity, execute_replay
 from faultweaver.http_traffic.schemas import HeaderEntry, ReplayCreate
@@ -40,6 +41,9 @@ def build_replay_exchange(
         or (original.auth_source == "identity" and "sensitive" not in header)
     }
     auth_source = "original"
+    # An identity can change while waiting for a response. Timestamp the capture
+    # before resolving it so suites can recognize observations from the old context.
+    captured_at = utc_now()
     if payload.identity_id is not None:
         identity = session.scalar(
             select(Identity).where(
@@ -85,6 +89,7 @@ def build_replay_exchange(
         )
     _, host, _, path = split_http_url(result.url)
     return HttpExchange(
+        created_at=captured_at,
         engagement_id=original.engagement_id,
         parent_exchange_id=original.id,
         identity_id=identity.id if identity is not None else None,

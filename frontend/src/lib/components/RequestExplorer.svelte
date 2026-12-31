@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { formatDuration, requestTarget, sourceLabel } from '../format';
   import type { ExchangeSummary, ExchangeDetail, Identity } from '../types';
 
@@ -58,15 +59,14 @@
       <h1 id="explorer-title">Request Explorer</h1>
       <p>Inspect captured traffic, replay deliberately, and preserve response evidence.</p>
     </div>
-    <button class="button primary" type="button" onclick={onimport}>＋ Import request</button>
+    <button class="button primary" type="button" onclick={onimport}><Icon name="plus" /> Import request</button>
   </header>
 
   <div class="explorer-toolbar">
     <label class="search-field">
-      <span aria-hidden="true">⌕</span>
+      <Icon name="search" size={18} />
       <span class="sr-only">Filter requests</span>
       <input value={filter} oninput={(event) => onfilter(event.currentTarget.value, sourceFilter)} placeholder="Filter method, host, path, or status" />
-      <kbd>⌘K</kbd>
     </label>
     <label class="source-filter"><span class="sr-only">Filter by import source</span><select value={sourceFilter} onchange={(event) => onfilter(filter, event.currentTarget.value)}><option value="">All sources</option><option value="crawler">Crawler</option><option value="raw_import">Raw HTTP</option><option value="har">HAR</option><option value="curl">cURL</option><option value="openapi">OpenAPI-generated</option><option value="replay">Replay</option></select></label>
     <div class="toolbar-stats">
@@ -74,7 +74,7 @@
     </div>
   </div>
 
-  <div class="split-workspace">
+  <div class="split-workspace" class:empty-split={!requests.length && !selected && !loadingDetail}>
     <div class="request-list-pane">
       <div class="table-head" aria-hidden="true">
         <span>METHOD</span><span>REQUEST TARGET</span><span>STATUS</span><span>SOURCE</span>
@@ -83,20 +83,20 @@
         {#each requests as request (request.id)}
           <button
             type="button"
-            class:active={selected?.id === request.id}
+            class:active={selected?.id === request.id} aria-current={selected?.id === request.id ? 'true' : undefined}
             class="request-row"
             onclick={() => onselect(request.id)}
           >
             <span class:post={request.method === 'POST'} class="method-badge">{request.method}</span>
             <span class="target-cell"><strong>{requestTarget(request.path, request.query)}</strong><small>{request.host}</small></span>
-            <span class:pending={request.response_status === null} class="status-code">
+            <span class="status-code" data-status={request.response_status}>
               {request.response_status ?? '—'}
             </span>
             <span class="source-label">{sourceLabel(request.source)}</span>
           </button>
         {:else}
           <div class="empty-table">
-            <span class="empty-glyph">↗</span>
+            <span class="empty-glyph"><Icon name="requests" size={26} /></span>
             <strong>{loadingRequests ? 'Loading requests…' : filter || sourceFilter ? 'No matching requests' : 'No traffic imported'}</strong>
             <p>{filter || sourceFilter ? 'Adjust the current filter.' : 'Import a scoped raw HTTP request to begin.'}</p>
             {#if !loadingRequests && !filter && !sourceFilter}
@@ -120,25 +120,25 @@
             <div><strong>{requestTarget(selected.path, selected.query)}</strong><small>{selected.url}</small></div>
           </div>
           <div class="detail-actions">
-            <button class="button ghost" type="button" onclick={onsaveevidence}>▣ Save as evidence</button>
-            <button class="button ghost" type="button" onclick={oncompare} disabled={identities.length < 2}>⇄ Compare identities</button>
-            <button class="button replay" type="button" onclick={onreplay} disabled={replaying}>{replaying ? 'Replaying…' : '▶ Replay'}</button>
+            <button class="button ghost" type="button" onclick={onsaveevidence}><Icon name="evidence" /> Save as evidence</button>
+            <button class="button ghost" type="button" onclick={oncompare} disabled={identities.length < 2}><Icon name="requests" /> Compare identities</button>
+            <button class="button replay" type="button" onclick={onreplay} disabled={replaying}><Icon name="play" /> {replaying ? 'Replaying…' : 'Replay'}</button>
           </div>
         </header>
 
         <div class="detail-metrics">
-          <span><small>STATUS</small><strong>{selected.response_status ?? 'Not sent'}</strong></span>
+          <span><small>STATUS</small><strong data-status={selected.response_status}>{selected.response_status ?? 'Not sent'}</strong></span>
           <span><small>DURATION</small><strong>{formatDuration(selected.response_elapsed_ms)}</strong></span>
           <span><small>AUTH SOURCE</small><strong>{selected.auth_source}</strong></span>
           <span><small>SOURCE</small><strong>{sourceLabel(selected.source)}</strong></span>
         </div>
 
         <div class="tab-strip">
-          <button class:active={detailTab === 'request'} type="button" onclick={() => (detailTab = 'request')}>Request</button>
-          <button class:active={detailTab === 'response'} type="button" onclick={() => (detailTab = 'response')}>Response</button>
+          <button class:active={detailTab === 'request'} aria-pressed={detailTab === 'request'} type="button" onclick={() => (detailTab = 'request')}>Request</button>
+          <button class:active={detailTab === 'response'} aria-pressed={detailTab === 'response'} type="button" onclick={() => (detailTab = 'response')}>Response</button>
           <div class="representation-switch">
-            <button class:active={representation === 'raw'} type="button" onclick={() => (representation = 'raw')}>Raw</button>
-            <button class:active={representation === 'headers'} type="button" onclick={() => (representation = 'headers')}>Headers</button>
+            <button class:active={representation === 'raw'} aria-pressed={representation === 'raw'} type="button" onclick={() => (representation = 'raw')}>Raw</button>
+            <button class:active={representation === 'headers'} aria-pressed={representation === 'headers'} type="button" onclick={() => (representation = 'headers')}>Headers</button>
           </div>
         </div>
 
@@ -160,7 +160,7 @@
           {#if selected.parent_exchange_id}<span>Replay of {selected.parent_exchange_id.slice(0, 8)}</span>{/if}
         </footer>
       {:else}
-        <div class="detail-placeholder"><span class="empty-glyph">⌁</span>Select a request to inspect it.</div>
+        <div class="detail-placeholder"><span class="empty-glyph"><Icon name="requests" size={26} /></span>Select a request to inspect it.</div>
       {/if}
     </div>
   </div>

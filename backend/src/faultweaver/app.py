@@ -29,6 +29,7 @@ from faultweaver.storage.configuration import database_path, key_provider_for
 from faultweaver.storage.keys import SecretKeyProvider, StorageError
 from faultweaver.storage.lifecycle import prepare_storage
 from faultweaver.storage.locking import storage_lock
+from faultweaver.suites.router import router as suites_router
 
 
 def create_app(
@@ -121,6 +122,7 @@ def create_app(
     app.include_router(imports_router)
     app.include_router(assessments_router)
     app.include_router(reports_router)
+    app.include_router(suites_router)
 
     return app
 

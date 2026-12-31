@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
   import { api } from '../api';
   import type { Candidate, CandidateSummary, Evidence, Finding, Severity } from '../types';
 
@@ -90,14 +91,14 @@
 
 <section class="workspace-page lifecycle-page" aria-labelledby="candidate-title">
   <header class="workspace-header"><div><span class="eyebrow">REVIEW QUEUE</span><h1 id="candidate-title">Candidates</h1><p>Review the full differential context. Only an operator can promote a candidate.</p></div></header>
-  <div class="lifecycle-split">
+  <div class="lifecycle-split" class:empty-split={!candidates.length}>
     <aside class="record-list" aria-label="Candidate list">
       {#each candidates as candidate}
-        <button class:active={selected?.id === candidate.id} type="button" onclick={() => (selectedId = candidate.id)}>
+        <button class:active={selected?.id === candidate.id} aria-current={selected?.id === candidate.id ? 'true' : undefined} type="button" onclick={() => (selectedId = candidate.id)}>
           <span class="record-id">{candidate.confidence.toUpperCase()}</span><strong>{candidate.title}</strong>
           <small>{candidate.target.method} {candidate.target.host}{candidate.target.path}</small><em>{candidate.review_decision ?? 'Awaiting review'}</em>
         </button>
-      {:else}<div class="empty-workspace"><span class="empty-glyph">◇</span><strong>No candidates</strong><p>Differential replay creates candidates only when conservative signals survive.</p></div>{/each}
+      {:else}<div class="empty-workspace"><span class="empty-glyph"><Icon name="candidates" size={26} /></span><strong>No candidates</strong><p>Differential replay creates candidates only when conservative signals survive.</p></div>{/each}
     </aside>
 
     {#if selected}

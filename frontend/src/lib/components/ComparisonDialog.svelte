@@ -95,9 +95,9 @@
         <span class:candidate={comparison.candidate} class="candidate-pill">{comparison.candidate ? 'CANDIDATE' : 'NO CANDIDATE'}</span>
       </div>
       <div class="tab-strip compact-tabs">
-        <button class:active={view === 'diff'} type="button" onclick={() => (view = 'diff')}>Structured diff</button>
-        <button class:active={view === 'raw'} type="button" onclick={() => (view = 'raw')}>Raw responses</button>
-        <button class:active={view === 'normalized'} type="button" onclick={() => (view = 'normalized')}>Normalized</button>
+        <button class:active={view === 'diff'} aria-pressed={view === 'diff'} type="button" onclick={() => (view = 'diff')}>Structured diff</button>
+        <button class:active={view === 'raw'} aria-pressed={view === 'raw'} type="button" onclick={() => (view = 'raw')}>Raw responses</button>
+        <button class:active={view === 'normalized'} aria-pressed={view === 'normalized'} type="button" onclick={() => (view = 'normalized')}>Normalized</button>
       </div>
       {#if view === 'diff'}
         <div class="diff-grid">
