@@ -3,10 +3,13 @@
 A local-first Web & API penetration-testing workspace for tracing authorized
 traffic through manual verification, evidence, retesting, and reporting.
 
-[![CI](https://github.com/AdonisVernaliss/faultweaver/actions/workflows/ci.yml/badge.svg)](https://github.com/AdonisVernaliss/faultweaver/actions/workflows/ci.yml)
+[![CI](https://github.com/AdonisVernaliss/faultweaver/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AdonisVernaliss/faultweaver/actions/workflows/ci.yml?query=branch%3Amain)
+
+The [v1.0.0-rc.2 pre-release](https://github.com/AdonisVernaliss/faultweaver/releases/tag/v1.0.0-rc.2)
+adds offline authorization test suites and comparisons between saved runs.
 
 [Quick Start](#quick-start) · [Workflow](#core-workflow) ·
-[Documentation](#documentation) · [Security](SECURITY.md)
+[Documentation](#documentation) · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
 ![Test suites comparing two synthetic billing builds, with one regression and one recovery](docs/images/release-comparison.png)
 
@@ -100,18 +103,20 @@ infer chains or execute their steps.
 
 ## Quick Start
 
-**Pre-release software.** This source tree targets **v1.0.0-rc.2**.
-The latest published version is **v1.0.0-rc.1**. The [RC2 changes](CHANGELOG.md)
-include test suites, release comparisons and the revised workspace.
+**Upgrading from RC1?** Stop the API, back up the encrypted database and keep
+the original key separately. Follow the [upgrade instructions](docs/secret-storage.md#upgrading-encrypted-storage)
+and skip `init-key`. Older plaintext databases require [offline conversion](docs/secret-storage.md#legacy-migration).
 
-For a fresh local installation on macOS or Linux, install Docker with Compose,
-Python 3.13, `uv`, Git, and `make`. Docker provides Node.js. To get the
-public repository, run the following commands. If you already have the RC2
-source, skip this step and open its root directory.
+For a fresh installation on macOS or Linux, install Docker with Compose,
+Python 3.13, `uv` and `make`. Docker provides Node.js.
+
+Extract the [RC2 source archive](https://github.com/AdonisVernaliss/faultweaver/releases/download/v1.0.0-rc.2/faultweaver-1.0.0-rc.2.tar.gz)
+and open its root directory, or use Git to check out the published tag.
 
 ```bash
 git clone https://github.com/AdonisVernaliss/faultweaver.git
 cd faultweaver
+git switch --detach v1.0.0-rc.2
 ```
 
 For a new database, initialize the key once and start the services.
@@ -131,9 +136,6 @@ The key must stay outside every Git repository and data volume. Back it up
 separately: **key loss is unrecoverable**. `init-key` is a one-time operation and
 never replaces an existing key. On later starts, restore the same environment
 variables and run `make up`. `make down` stops services without deleting data.
-For an existing installation, follow the
-[encrypted upgrade](docs/secret-storage.md#upgrading-encrypted-storage) or
-[legacy plaintext conversion](docs/secret-storage.md#legacy-migration) instructions.
 
 For an optional practice target, run `make demo-up`. **Northstar Billing is
 intentionally vulnerable** and disabled by default. Use `http://demo:8088/` as
@@ -196,7 +198,8 @@ See the [reporting guide](docs/reporting.md) for draft, revision, and export beh
 - [Architecture](docs/architecture.md) — data model, imports, and service boundaries.
 - [Reporting](docs/reporting.md) — report composition and immutable revisions.
 - [Secret storage](docs/secret-storage.md) — providers, backups, loss, and migration.
-- [Release readiness](docs/release-readiness.md) — local validation, upgrade results and open release steps.
+- [RC2 validation report](https://github.com/AdonisVernaliss/faultweaver/releases/download/v1.0.0-rc.2/VALIDATION.md) — GitHub Actions, browser checks and the RC1 upgrade.
+- [Release readiness](docs/release-readiness.md) — local audit scope, tested runtimes and recovery checks.
 - [Northstar Billing](docs/demo-saas.md) — intentionally vulnerable local demo.
 - [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 

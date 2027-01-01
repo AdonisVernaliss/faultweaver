@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-rc.2 (unreleased)
+## [1.0.0-rc.2] - 2026-12-31
 
 The second release candidate adds offline authorization suites and comparison
 of saved runs. Before upgrading from RC1, back up the encrypted database and
@@ -26,6 +26,8 @@ keep the existing key separately. See the [upgrade instructions](docs/secret-sto
   locally hosted IBM Plex fonts for desktop, tablet and phone layouts.
 - Updated SvelteKit, adapter-node, Vite, certifi and OpenTelemetry API to
   address dependency advisories.
+- Pinned the checkout, Node.js and uv setup actions to revisions that run on
+  Node.js 24. The frontend still builds and runs on Node.js 22.
 
 ### Fixed
 
@@ -67,4 +69,5 @@ explicitly authorized assessments; not a stable release or a hosted service.
 - Corrected selection races and accelerated exact response text comparisons
   without changing matching results or Candidate thresholds.
 
+[1.0.0-rc.2]: https://github.com/AdonisVernaliss/faultweaver/releases/tag/v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/AdonisVernaliss/faultweaver/releases/tag/v1.0.0-rc.1
