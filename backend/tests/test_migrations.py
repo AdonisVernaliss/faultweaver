@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import NullPool
 
 from faultweaver.engagements.models import Engagement
 from faultweaver.migrations.runner import upgrade_database
@@ -15,7 +16,7 @@ def test_migrations_create_a_fresh_database(tmp_path: Path) -> None:
 
     upgrade_database(database_url)
 
-    engine = create_engine(database_url)
+    engine = create_engine(database_url, poolclass=NullPool)
     assert set(inspect(engine).get_table_names()) == {
         "alembic_version",
         "attack_chain_evidence",
@@ -55,7 +56,7 @@ def test_migrations_create_a_fresh_database(tmp_path: Path) -> None:
 
 def test_baseline_adopts_the_existing_schema_without_losing_data(tmp_path: Path) -> None:
     database_url = f"sqlite:///{tmp_path / 'legacy.db'}"
-    engine = create_engine(database_url)
+    engine = create_engine(database_url, poolclass=NullPool)
     upgrade_database(database_url, "0001")
     with Session(engine) as session:
         session.add(Engagement(id="legacy-engagement", name="Preserved engagement"))
@@ -90,7 +91,7 @@ def test_baseline_adopts_the_existing_schema_without_losing_data(tmp_path: Path)
 
 def test_0002_upgrades_to_latest_without_losing_data(tmp_path: Path) -> None:
     database_url = f"sqlite:///{tmp_path / 'version-two.db'}"
-    engine = create_engine(database_url)
+    engine = create_engine(database_url, poolclass=NullPool)
     upgrade_database(database_url, "0002")
     with Session(engine) as session:
         session.add(Engagement(id="v2-engagement", name="Version two engagement"))
@@ -114,7 +115,7 @@ def test_0002_upgrades_to_latest_without_losing_data(tmp_path: Path) -> None:
 
 def test_0003_upgrades_to_latest_without_losing_sequence_data(tmp_path: Path) -> None:
     database_url = f"sqlite:///{tmp_path / 'version-three.db'}"
-    engine = create_engine(database_url)
+    engine = create_engine(database_url, poolclass=NullPool)
     upgrade_database(database_url, "0003")
     with Session(engine) as session:
         session.add(Engagement(id="v3-engagement", name="Version three engagement"))
@@ -143,7 +144,7 @@ def test_0003_upgrades_to_latest_without_losing_sequence_data(tmp_path: Path) ->
 @pytest.mark.filterwarnings("error:The default datetime adapter is deprecated:DeprecationWarning")
 def test_0004_upgrades_to_latest_and_backfills_attack_surface(tmp_path: Path) -> None:
     database_url = f"sqlite:///{tmp_path / 'version-four.db'}"
-    engine = create_engine(database_url)
+    engine = create_engine(database_url, poolclass=NullPool)
     upgrade_database(database_url, "0004")
     with Session(engine) as session:
         session.add(Engagement(id="v4-engagement", name="Version four engagement"))
@@ -196,7 +197,7 @@ def test_0004_upgrades_to_latest_and_backfills_attack_surface(tmp_path: Path) ->
 
 def test_0005_upgrades_to_latest_and_preserves_existing_candidates(tmp_path: Path) -> None:
     database_url = f"sqlite:///{tmp_path / 'version-five.db'}"
-    engine = create_engine(database_url)
+    engine = create_engine(database_url, poolclass=NullPool)
     upgrade_database(database_url, "0005")
     with Session(engine) as session:
         session.add(Engagement(id="v5-engagement", name="Version five engagement"))
