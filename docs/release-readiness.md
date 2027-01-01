@@ -70,12 +70,14 @@ WKWebView in landscape. Separate WKWebView checks verified the run dialog
 with the software keyboard open and after dismissal in both orientations
 on both devices. Physical devices were outside this pass.
 
-## Before publication
+## Release checks
 
 - Confirm the candidate commit passes hosted CI. Verify that the proposed
   tag points to the tested commit before publishing release notes.
-- Track deprecation warnings for Starlette's HTTPX test client and FastAPI's
-  use of the older OpenTelemetry logs module.
+- The [RC2 validation report](https://github.com/AdonisVernaliss/faultweaver/releases/download/v1.0.0-rc.2/VALIDATION.md)
+  records two Python deprecation warnings. With the dependency updates after
+  RC2, FastAPI imports `opentelemetry.logs` and Starlette's test client uses
+  HTTPX2. The application continues to use HTTPX.
 - Package audits cover known advisories in the selected dependency sets.
   Container OS packages and independent security certification are outside
   this review.

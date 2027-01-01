@@ -1,6 +1,7 @@
 import json
 import os
 import secrets
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -106,8 +107,9 @@ def test_plaintext_is_not_silently_accepted(tmp_path: Path):
     import sqlite3
 
     path = tmp_path / "legacy.db"
-    with sqlite3.connect(path) as connection:
+    with closing(sqlite3.connect(path)) as connection:
         connection.execute("CREATE TABLE legacy (id INTEGER)")
+        connection.commit()
     before = path.read_bytes()
     with pytest.raises(StorageError, match="migration"):
         open_database(path, KeyMaterial.generate())
